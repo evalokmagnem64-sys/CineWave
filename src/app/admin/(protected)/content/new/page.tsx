@@ -1,0 +1,1 @@
+import {AdminContentForm} from "@/components/AdminContentForm";export default async function Page({searchParams}:{searchParams:Promise<{type?:string}>}){const {type}=await searchParams;return <><h1 className="mb-7 text-3xl font-black">Add content</h1><AdminContentForm type={type==='tv'?'tv':'movie'}/></>}

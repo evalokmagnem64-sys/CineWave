@@ -1,0 +1,1 @@
+import {redirect} from "next/navigation";import {readAdminSession} from "@/lib/security";import {AdminLoginForm} from "@/components/AdminLoginForm";export default async function Page(){if(await readAdminSession())redirect('/admin');return <main className="grid min-h-screen place-items-center p-4"><AdminLoginForm/></main>}

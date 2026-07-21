@@ -1,0 +1,1 @@
+export function CardSkeleton(){return <div className="w-[154px] shrink-0 sm:w-[180px] lg:w-[205px]"><div className="poster-ratio skeleton rounded-xl"/><div className="skeleton mt-3 h-5 rounded"/><div className="skeleton mt-2 h-4 w-2/3 rounded"/></div>}

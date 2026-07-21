@@ -1,0 +1,6 @@
+"use client";
+import Image from "next/image";
+import {Play} from "lucide-react";
+import {useProgress} from "@/hooks/useLocalMedia";
+import {Link} from "@/i18n/routing";
+export function ContinueWatching({title}:{title:string}){const {entries}=useProgress();if(!entries.length)return null;return <section className="container-shell py-6"><h2 className="mb-4 text-xl font-black sm:text-2xl">{title}</h2><div className="scroll-row flex gap-4 overflow-x-auto pb-4">{entries.map(e=>{const href=e.type==='movie'?`/watch/movie/${e.slug}`:`/watch/tv/${e.showSlug}/season-${e.season}/episode-${e.episode}`;const pct=e.duration?Math.min(100,e.position/e.duration*100):0;return <Link href={href} key={e.key} className="surface w-72 shrink-0 overflow-hidden rounded-xl"><div className="relative aspect-video bg-[#171c23]">{e.posterUrl&&<Image src={e.posterUrl} alt="" fill className="object-cover" sizes="288px"/>}<span className="absolute inset-0 grid place-items-center bg-black/25"><span className="grid size-11 place-items-center rounded-full bg-[var(--accent)] text-black"><Play fill="currentColor" size={18}/></span></span><div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20"><div className="h-full bg-[var(--accent)]" style={{width:`${pct}%`}}/></div></div><div className="p-3 font-bold line-clamp-2">{e.title}</div></Link>})}</div></section>}

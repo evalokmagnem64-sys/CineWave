@@ -1,0 +1,1 @@
+import {getAllMedia} from "@/lib/catalog";import {BrowsePage} from "@/components/BrowsePage";export const dynamic="force-dynamic";export default async function Page(){return <BrowsePage title="TV Shows" description="Explore series, seasons and episodes available through approved sources." items={(await getAllMedia()).filter(x=>x.type==='tv')}/>}

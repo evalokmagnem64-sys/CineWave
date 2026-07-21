@@ -1,0 +1,592 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PublicationStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum Quality {
+  SD
+  HD
+  FULL_HD
+  UHD_4K
+}
+
+enum VideoType {
+  MP4
+  HLS
+  YOUTUBE_EMBED
+  EXTERNAL_PROVIDER
+}
+
+enum CreditJob {
+  ACTOR
+  DIRECTOR
+  WRITER
+  PRODUCER
+  CREATOR
+  COMPOSER
+  CINEMATOGRAPHER
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  EDITOR
+  ANALYST
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
+  REJECTED
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  PLAY
+  START_COMPLETE
+  SEARCH
+  REPORT
+}
+
+model Movie {
+  id                  String                    @id @default(cuid())
+  tmdbId              Int?                      @unique
+  imdbId              String?                   @unique
+  slug                String                    @unique
+  title               String
+  originalTitle       String?
+  tagline             String?
+  overview            String                    @db.Text
+  releaseDate         DateTime?
+  runtime             Int?
+  certification       String?
+  posterUrl           String?
+  backdropUrl         String?
+  trailerUrl          String?
+  originalLanguage    String                    @default("en")
+  tmdbRating          Decimal                   @default(0) @db.Decimal(3, 1)
+  voteCount           Int                       @default(0)
+  quality             Quality                   @default(HD)
+  status              PublicationStatus         @default(DRAFT)
+  featured            Boolean                   @default(false)
+  trending            Boolean                   @default(false)
+  recentlyAdded       Boolean                   @default(true)
+  publishedAt         DateTime?
+  scheduledAt         DateTime?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  genres              MovieGenre[]
+  countries           MovieCountry[]
+  languages           MovieLanguage[]
+  credits             MovieCredit[]
+  productionCompanies MovieProductionCompany[]
+  videoSources        VideoSource[]
+  audioTracks         AudioTrack[]
+  subtitleTracks      SubtitleTrack[]
+  translations        ContentTranslation[]
+  providers           MovieViewingProvider[]
+  homepageItems       HomepageSectionItem[]
+  featuredItems       FeaturedContent[]
+  reports             PlaybackReport[]
+  analytics           AnalyticsEvent[]
+
+  @@index([status, publishedAt])
+  @@index([featured, trending])
+  @@index([title])
+}
+
+model TVShow {
+  id                  String                   @id @default(cuid())
+  tmdbId              Int?                     @unique
+  imdbId              String?                  @unique
+  slug                String                   @unique
+  title               String
+  originalTitle       String?
+  tagline             String?
+  overview            String                   @db.Text
+  firstAirDate        DateTime?
+  lastAirDate         DateTime?
+  runtime             Int?
+  certification       String?
+  posterUrl           String?
+  backdropUrl         String?
+  trailerUrl          String?
+  originalLanguage    String                   @default("en")
+  tmdbRating          Decimal                  @default(0) @db.Decimal(3, 1)
+  voteCount           Int                      @default(0)
+  quality             Quality                  @default(HD)
+  showStatus          String?
+  numberOfSeasons     Int                      @default(0)
+  numberOfEpisodes    Int                      @default(0)
+  status              PublicationStatus        @default(DRAFT)
+  featured            Boolean                  @default(false)
+  trending            Boolean                  @default(false)
+  recentlyAdded       Boolean                  @default(true)
+  publishedAt         DateTime?
+  scheduledAt         DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  seasons             Season[]
+  genres              TVGenre[]
+  countries           TVCountry[]
+  languages           TVLanguage[]
+  credits             TVCredit[]
+  productionCompanies TVProductionCompany[]
+  videoSources        VideoSource[]
+  audioTracks         AudioTrack[]
+  subtitleTracks      SubtitleTrack[]
+  translations        ContentTranslation[]
+  providers           TVViewingProvider[]
+  homepageItems       HomepageSectionItem[]
+  featuredItems       FeaturedContent[]
+  reports             PlaybackReport[]
+  analytics           AnalyticsEvent[]
+
+  @@index([status, publishedAt])
+  @@index([featured, trending])
+  @@index([title])
+}
+
+model Season {
+  id        String    @id @default(cuid())
+  showId    String
+  number    Int
+  title     String?
+  overview  String?   @db.Text
+  posterUrl String?
+  airDate   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  show      TVShow    @relation(fields: [showId], references: [id], onDelete: Cascade)
+  episodes  Episode[]
+
+  @@unique([showId, number])
+  @@index([showId])
+}
+
+model Episode {
+  id              String             @id @default(cuid())
+  seasonId        String
+  episodeNumber   Int
+  slug            String
+  title           String
+  overview        String             @db.Text
+  runtime         Int?
+  airDate         DateTime?
+  thumbnailUrl    String?
+  status          PublicationStatus  @default(DRAFT)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  season          Season             @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  videoSources    VideoSource[]
+  audioTracks     AudioTrack[]
+  subtitleTracks  SubtitleTrack[]
+  translations    ContentTranslation[]
+  reports         PlaybackReport[]
+  analytics       AnalyticsEvent[]
+
+  @@unique([seasonId, episodeNumber])
+  @@index([slug])
+  @@index([status, airDate])
+}
+
+model Genre {
+  id     String       @id @default(cuid())
+  name   String       @unique
+  slug   String       @unique
+  movies MovieGenre[]
+  shows  TVGenre[]
+}
+
+model Country {
+  id     String         @id @default(cuid())
+  name   String         @unique
+  code   String         @unique
+  slug   String         @unique
+  movies MovieCountry[]
+  shows  TVCountry[]
+}
+
+model Language {
+  id             String          @id @default(cuid())
+  name           String
+  code           String          @unique
+  nativeName     String?
+  rtl            Boolean         @default(false)
+  movies         MovieLanguage[]
+  shows          TVLanguage[]
+  audioTracks    AudioTrack[]
+  subtitleTracks SubtitleTrack[]
+}
+
+model Person {
+  id           String        @id @default(cuid())
+  tmdbId       Int?          @unique
+  name         String
+  biography    String?       @db.Text
+  profileUrl   String?
+  movieCredits MovieCredit[]
+  tvCredits    TVCredit[]
+
+  @@index([name])
+}
+
+model ProductionCompany {
+  id      String                     @id @default(cuid())
+  tmdbId  Int?                       @unique
+  name    String                     @unique
+  logoUrl String?
+  movies  MovieProductionCompany[]
+  shows   TVProductionCompany[]
+}
+
+model MovieGenre {
+  movieId String
+  genreId String
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId])
+}
+
+model TVGenre {
+  showId  String
+  genreId String
+  show    TVShow @relation(fields: [showId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([showId, genreId])
+  @@index([genreId])
+}
+
+model MovieCountry {
+  movieId   String
+  countryId String
+  movie     Movie   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, countryId])
+  @@index([countryId])
+}
+
+model TVCountry {
+  showId    String
+  countryId String
+  show      TVShow  @relation(fields: [showId], references: [id], onDelete: Cascade)
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@id([showId, countryId])
+  @@index([countryId])
+}
+
+model MovieLanguage {
+  movieId   String
+  languageId String
+  movie      Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, languageId])
+  @@index([languageId])
+}
+
+model TVLanguage {
+  showId     String
+  languageId String
+  show       TVShow   @relation(fields: [showId], references: [id], onDelete: Cascade)
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@id([showId, languageId])
+  @@index([languageId])
+}
+
+model MovieCredit {
+  id        String    @id @default(cuid())
+  movieId   String
+  personId  String
+  job       CreditJob
+  character String?
+  order     Int       @default(0)
+  movie     Movie     @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person    Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([movieId, job, order])
+  @@index([personId])
+}
+
+model TVCredit {
+  id        String    @id @default(cuid())
+  showId    String
+  personId  String
+  job       CreditJob
+  character String?
+  order     Int       @default(0)
+  show      TVShow    @relation(fields: [showId], references: [id], onDelete: Cascade)
+  person    Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([showId, job, order])
+  @@index([personId])
+}
+
+model MovieProductionCompany {
+  movieId  String
+  companyId String
+  movie     Movie             @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  company   ProductionCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, companyId])
+  @@index([companyId])
+}
+
+model TVProductionCompany {
+  showId    String
+  companyId String
+  show      TVShow            @relation(fields: [showId], references: [id], onDelete: Cascade)
+  company   ProductionCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([showId, companyId])
+  @@index([companyId])
+}
+
+model VideoSource {
+  id                 String           @id @default(cuid())
+  movieId            String?
+  showId             String?
+  episodeId          String?
+  type               VideoType
+  url                String
+  label              String
+  quality            Quality          @default(HD)
+  providerName       String?
+  licensed           Boolean          @default(false)
+  isPrimary          Boolean          @default(false)
+  introStart         Int?
+  introEnd           Int?
+  regionAvailability Json?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  movie              Movie?           @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show               TVShow?          @relation(fields: [showId], references: [id], onDelete: Cascade)
+  episode            Episode?         @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  audioTracks        AudioTrack[]
+  subtitleTracks     SubtitleTrack[]
+  reports            PlaybackReport[]
+
+  @@index([movieId])
+  @@index([showId])
+  @@index([episodeId])
+  @@index([licensed, isPrimary])
+}
+
+model AudioTrack {
+  id            String       @id @default(cuid())
+  movieId       String?
+  showId        String?
+  episodeId     String?
+  videoSourceId String?
+  languageId    String
+  label         String
+  url           String?
+  isDefault     Boolean      @default(false)
+  movie         Movie?       @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show          TVShow?      @relation(fields: [showId], references: [id], onDelete: Cascade)
+  episode       Episode?     @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  videoSource   VideoSource? @relation(fields: [videoSourceId], references: [id], onDelete: Cascade)
+  language      Language     @relation(fields: [languageId], references: [id])
+
+  @@index([movieId])
+  @@index([showId])
+  @@index([episodeId])
+  @@index([videoSourceId])
+  @@index([languageId])
+}
+
+model SubtitleTrack {
+  id            String       @id @default(cuid())
+  movieId       String?
+  showId        String?
+  episodeId     String?
+  videoSourceId String?
+  languageId    String
+  label         String
+  url           String
+  format        String       @default("vtt")
+  isDefault     Boolean      @default(false)
+  movie         Movie?       @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show          TVShow?      @relation(fields: [showId], references: [id], onDelete: Cascade)
+  episode       Episode?     @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  videoSource   VideoSource? @relation(fields: [videoSourceId], references: [id], onDelete: Cascade)
+  language      Language     @relation(fields: [languageId], references: [id])
+
+  @@index([movieId])
+  @@index([showId])
+  @@index([episodeId])
+  @@index([videoSourceId])
+  @@index([languageId])
+}
+
+model ContentTranslation {
+  id        String   @id @default(cuid())
+  movieId   String?
+  showId    String?
+  episodeId String?
+  locale    String
+  title     String
+  tagline   String?
+  overview  String   @db.Text
+  movie     Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show      TVShow?  @relation(fields: [showId], references: [id], onDelete: Cascade)
+  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@index([locale])
+  @@index([movieId, locale])
+  @@index([showId, locale])
+  @@index([episodeId, locale])
+}
+
+model ViewingProvider {
+  id      String                   @id @default(cuid())
+  name    String
+  logoUrl String?
+  url     String
+  region  String?
+  movies  MovieViewingProvider[]
+  shows   TVViewingProvider[]
+
+  @@index([name, region])
+}
+
+model MovieViewingProvider {
+  movieId   String
+  providerId String
+  movie      Movie           @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  provider   ViewingProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, providerId])
+  @@index([providerId])
+}
+
+model TVViewingProvider {
+  showId     String
+  providerId String
+  show       TVShow          @relation(fields: [showId], references: [id], onDelete: Cascade)
+  provider   ViewingProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([showId, providerId])
+  @@index([providerId])
+}
+
+model HomepageSection {
+  id        String                @id @default(cuid())
+  title     String
+  slug      String                @unique
+  kind      String
+  sortOrder Int                   @default(0)
+  active    Boolean               @default(true)
+  items     HomepageSectionItem[]
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+model HomepageSectionItem {
+  id        String          @id @default(cuid())
+  sectionId String
+  movieId   String?
+  showId    String?
+  sortOrder Int             @default(0)
+  section   HomepageSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  movie     Movie?          @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show      TVShow?         @relation(fields: [showId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, sortOrder])
+  @@index([movieId])
+  @@index([showId])
+}
+
+model FeaturedContent {
+  id        String    @id @default(cuid())
+  movieId   String?
+  showId    String?
+  sortOrder Int       @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  active    Boolean   @default(true)
+  movie     Movie?    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  show      TVShow?   @relation(fields: [showId], references: [id], onDelete: Cascade)
+
+  @@index([active, sortOrder])
+  @@index([startsAt, endsAt])
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         AdminRole @default(EDITOR)
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model PlaybackReport {
+  id            String       @id @default(cuid())
+  movieId       String?
+  showId        String?
+  episodeId     String?
+  videoSourceId String?
+  reason        String
+  details       String?      @db.Text
+  status        ReportStatus @default(OPEN)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  movie         Movie?       @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  show          TVShow?      @relation(fields: [showId], references: [id], onDelete: SetNull)
+  episode       Episode?     @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  videoSource   VideoSource? @relation(fields: [videoSourceId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([movieId])
+  @@index([showId])
+  @@index([episodeId])
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AnalyticsEvent {
+  id                   String             @id @default(cuid())
+  type                 AnalyticsEventType
+  path                 String?
+  anonymousSessionHash String?
+  movieId              String?
+  showId               String?
+  episodeId            String?
+  metadata             Json?
+  createdAt            DateTime           @default(now())
+  movie                Movie?             @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  show                 TVShow?            @relation(fields: [showId], references: [id], onDelete: SetNull)
+  episode              Episode?           @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([anonymousSessionHash, createdAt])
+}

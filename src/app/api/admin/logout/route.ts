@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";import {ADMIN_COOKIE,assertSameOrigin} from "@/lib/security";export async function POST(){try{await assertSameOrigin();const res=NextResponse.json({ok:true});res.cookies.set(ADMIN_COOKIE,'',{httpOnly:true,maxAge:0,path:'/'});return res}catch{return NextResponse.json({error:'Invalid request'},{status:400})}}
